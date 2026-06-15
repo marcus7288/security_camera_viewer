@@ -21,7 +21,12 @@ const streams = new StreamManager();
 
 const app = express();
 app.use(express.json());
-app.use(express.static(path.join(__dirname, '..', 'renderer')));
+// Disable caching of the UI so updates always take effect on refresh.
+app.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store, must-revalidate');
+  next();
+});
+app.use(express.static(path.join(__dirname, '..', 'renderer'), { etag: false, lastModified: false }));
 
 app.get('/api/config', (_req, res) => res.json(store.get()));
 
