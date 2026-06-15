@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; connect-src ws://127.0.0.1:*; media-src blob:; img-src 'self' data:; style-src 'self' 'unsafe-inline';" />
+  <title>Security Camera Viewer</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Security Camera Viewer</span>
+    </div>
+    <div class="toolbar-actions">
+      <label class="layout-select">
+        Layout
+        <select id="layoutSelect">
+          <option value="auto">Auto</option>
+          <option value="1">1×1</option>
+          <option value="4">2×2</option>
+          <option value="9">3×3</option>
+          <option value="16">4×4</option>
+        </select>
+      </label>
+      <button id="addCameraBtn" class="btn">+ Add Camera</button>
+      <button id="connectionsBtn" class="btn">Connections</button>
+      <button id="playAllBtn" class="btn primary">▶ Play All</button>
+      <button id="stopAllBtn" class="btn">■ Stop All</button>
+    </div>
+  </header>
+
+  <main id="grid" class="grid"></main>
+
+  <div id="emptyState" class="empty-state hidden">
+    <h2>No cameras yet</h2>
+    <p>Add a DVR connection, then add camera tiles for each channel.</p>
+    <button id="emptyAddBtn" class="btn primary">Get started</button>
+  </div>
+
+  <!-- Connections modal -->
+  <div id="connectionsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>DVR Connections</h3>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div id="connectionList" class="conn-list"></div>
+      <hr />
+      <h4 id="connFormTitle">Add a connection</h4>
+      <form id="connForm" class="form">
+        <input type="hidden" id="connId" />
+        <div class="row">
+          <label>Name<input id="connName" placeholder="Garage DVR" required /></label>
+          <label>Vendor
+            <select id="connVendor">
+              <option value="lorex">Lorex / Dahua</option>
+              <option value="hikvision">Hikvision</option>
+              <option value="custom">Custom RTSP URL</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label id="hostLabel">Host / IP<input id="connHost" placeholder="192.168.1.50" required /></label>
+          <label id="portLabel">RTSP Port<input id="connPort" type="number" value="554" /></label>
+        </div>
+        <div class="row">
+          <label>Username<input id="connUser" placeholder="admin" /></label>
+          <label>Password<input id="connPass" type="password" /></label>
+        </div>
+        <p id="customHint" class="hint hidden">
+          For Custom, put the full RTSP URL in the Host field. Use
+          <code>{channel}</code> and <code>{subtype}</code> placeholders, e.g.
+          <code>rtsp://admin:pass@10.0.0.5:554/Streaming/{channel}/{subtype}</code>
+        </p>
+        <div class="form-actions">
+          <button type="button" id="connCancel" class="btn">Reset</button>
+          <button type="submit" class="btn primary">Save connection</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add camera modal -->
+  <div id="cameraModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Add Camera</h3>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <form id="cameraForm" class="form">
+        <label>Connection
+          <select id="camConnection" required></select>
+        </label>
+        <label>Display name<input id="camName" placeholder="Front Door" /></label>
+        <div class="row">
+          <label>Channel<input id="camChannel" type="number" value="1" min="1" required /></label>
+          <label>Stream
+            <select id="camStream">
+              <option value="sub">Sub (lower res, best for grids)</option>
+              <option value="main">Main (full res)</option>
+            </select>
+          </label>
+        </div>
+        <label class="checkbox">
+          <input type="checkbox" id="camTranscode" />
+          Transcode to H.264 (enable for H.265 cameras)
+        </label>
+        <div class="form-actions">
+          <button type="button" class="btn" data-close>Cancel</button>
+          <button type="submit" class="btn primary">Add</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="player.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
