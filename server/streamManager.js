@@ -3,15 +3,19 @@
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
-const ffmpegPath = require('ffmpeg-static');
 const { redact } = require('./rtsp');
+
+// Use ffmpeg from PATH (e.g. installed via Homebrew) or an explicit override.
+// This avoids the ffmpeg-static binary download, which is blocked on
+// locked-down npm setups.
+const ffmpegPath = process.env.FFMPEG_PATH || 'ffmpeg';
 
 /**
  * Manages live RTSP -> fragmented MP4 streams.
  *
  * Flow:
- *  1. Renderer calls prepare(url, opts) -> { port, token }.
- *  2. Renderer opens ws://127.0.0.1:<port>/?token=<token>.
+ *  1. Client calls prepare(url, opts) -> { token }.
+ *  2. Client opens ws://<host>/stream?token=<token>.
  *  3. On connection we spawn ffmpeg for that token and pipe its fMP4 output
  *     straight to the socket. Spawning only once the socket is connected
  *     guarantees the client receives the MP4 init segment (ftyp+moov) that
@@ -22,26 +26,22 @@ class StreamManager {
   constructor() {
     this.pending = new Map(); // token -> { url, opts }
     this.active = new Map();  // token -> { proc, socket }
-    this.port = null;
     this.wss = null;
   }
 
-  async init() {
-    return new Promise((resolve, reject) => {
-      // Bind to loopback only and let the OS choose a free port.
-      this.wss = new WebSocketServer({ host: '127.0.0.1', port: 0 }, () => {
-        this.port = this.wss.address().port;
-        resolve(this.port);
-      });
-      this.wss.on('error', reject);
-      this.wss.on('connection', (socket, req) => this._onConnection(socket, req));
-    });
+  /**
+   * Attach the stream WebSocket endpoint to an existing HTTP server.
+   * @param {http.Server} httpServer
+   */
+  attach(httpServer) {
+    this.wss = new WebSocketServer({ server: httpServer, path: '/stream' });
+    this.wss.on('connection', (socket, req) => this._onConnection(socket, req));
   }
 
   prepare(url, opts = {}) {
     const token = crypto.randomBytes(12).toString('hex');
     this.pending.set(token, { url, opts });
-    return { port: this.port, token };
+    return { token };
   }
 
   _onConnection(socket, req) {

@@ -32,7 +32,7 @@ class MsePlayer {
     return MSE_CODECS.find((c) => window.MediaSource.isTypeSupported(c)) || MSE_CODECS[0];
   }
 
-  start(port, token) {
+  start(wsUrl) {
     this.closed = false;
     this.mime = MsePlayer.pickMime();
     if (!this.mime) {
@@ -45,8 +45,7 @@ class MsePlayer {
     this.video.muted = true;
     this.mediaSource.addEventListener('sourceopen', () => this._onSourceOpen(), { once: true });
 
-    const url = `ws://127.0.0.1:${port}/?token=${encodeURIComponent(token)}`;
-    this.ws = new WebSocket(url);
+    this.ws = new WebSocket(wsUrl);
     this.ws.binaryType = 'arraybuffer';
 
     this.ws.onopen = () => this.onStatus('connecting', 'Connecting to stream…');
