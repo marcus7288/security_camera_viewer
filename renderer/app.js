@@ -215,6 +215,9 @@ function saveConnection(evt) {
   persist();
   renderConnectionList();
   resetConnForm();
+  // Close the dialog so the toolbar is usable again. Its full-screen backdrop
+  // would otherwise intercept clicks on the buttons behind it.
+  closeModals();
 }
 
 function deleteConnection(id) {
