@@ -1,12 +1,13 @@
 # Security Camera Viewer
 
-A cross-platform desktop viewer for **Lorex** security DVRs/NVRs (which are
-OEM **Dahua** hardware), built to replace the discontinued *Easy Viewer*
-Chrome app. Runs on Windows, macOS, and Linux via Electron.
+A local web app for viewing **Lorex** security DVRs/NVRs (which are OEM
+**Dahua** hardware), built to replace the discontinued *Easy Viewer* Chrome
+app. A small Node server runs on your machine; you watch your cameras in any
+browser you already have.
 
 It pulls live camera feeds over **RTSP**, remuxes them to fragmented MP4 with
-a bundled **ffmpeg**, and plays them in a multi-camera grid using Media Source
-Extensions — no browser plugin required.
+**ffmpeg**, and plays them in a multi-camera grid using Media Source
+Extensions — no browser plugin and no heavyweight desktop runtime.
 
 ## Features
 
@@ -21,9 +22,23 @@ Extensions — no browser plugin required.
 
 ## Requirements
 
-- Node.js 18+ and npm
+- **Node.js 18+**
+- **ffmpeg** on your PATH
 - A Lorex/Dahua DVR with **RTSP enabled** (Settings → Network → RTSP on the
   DVR; default port 554)
+
+### Installing ffmpeg
+
+- **macOS:** `brew install ffmpeg`
+- **Windows:** `winget install Gyan.FFmpeg` (or download from ffmpeg.org)
+- **Linux:** `sudo apt install ffmpeg` (or your distro's package manager)
+
+> No npm install scripts are used, so this app installs cleanly even on
+> locked-down/managed machines. ffmpeg is provided by your system, not
+> downloaded by npm.
+
+If ffmpeg isn't on your PATH, point the app at it explicitly:
+`FFMPEG_PATH=/full/path/to/ffmpeg npm start`
 
 ## Getting started
 
@@ -32,6 +47,9 @@ npm install
 npm start
 ```
 
+Then open the URL it prints (default **http://127.0.0.1:8740**) in your
+browser.
+
 1. Click **Connections** and add your DVR:
    - **Vendor**: Lorex / Dahua
    - **Host/IP**: your DVR's LAN IP (e.g. `192.168.1.50`)
@@ -39,6 +57,8 @@ npm start
 2. Click **+ Add Camera**, pick the connection, set the **channel** number,
    and choose **Sub** stream for grid views.
 3. Click **▶ Play All**.
+
+To change the port: `PORT=9000 npm start`.
 
 ### Lorex/Dahua RTSP reference
 
@@ -53,40 +73,36 @@ Channels are 1-based. If your model uses a different path, choose the
 **Custom RTSP URL** vendor and paste the full template using `{channel}` and
 `{subtype}` placeholders.
 
-## Packaging
-
-```bash
-npm run dist
-```
-
-Produces installers in `dist/` (dmg / nsis / AppImage) with ffmpeg bundled.
-
 ## Notes & troubleshooting
 
+- **"ffmpeg not found" / tile errors immediately**: install ffmpeg (see above)
+  or set `FFMPEG_PATH`. Verify with `ffmpeg -version`.
 - **Black tile / "Stream ended"**: verify RTSP is enabled on the DVR, the
-  credentials are correct, and the channel number exists. Try the **Sub**
-  stream first.
+  credentials are correct, and the channel number exists. Test the raw URL in
+  VLC first (*File → Open Network…*).
 - **Tile connects but stays black with H.265 cameras**: enable **Transcode to
   H.264** when adding the camera — browsers can't decode H.265 via MSE.
 - **High CPU**: prefer sub-streams in the grid and only switch a single tile to
   the main stream (fullscreen) when you need detail. Transcoding is CPU-heavy;
   leave it off unless required.
-- Credentials are stored in plain text in your user profile directory and are
-  only ever sent to your DVR over the local network.
+- Credentials are stored in plain text under `~/.security-camera-viewer/` and
+  are only ever sent to your DVR over the local network. The server binds to
+  `127.0.0.1` (localhost) by default.
 
 ## Architecture
 
 ```
-Electron main (Node)                         Renderer (Chromium)
+Node server (localhost)                      Browser
 ┌───────────────────────────┐                ┌──────────────────────────┐
-│ ffmpeg (RTSP → fMP4)       │  WebSocket     │ MsePlayer → <video>      │
-│ StreamManager (ws server)  │ ─ binary fMP4 ─▶ MediaSource SourceBuffer │
-│ ConfigStore (JSON)         │                │ Grid UI / modals         │
-└───────────────────────────┘                └──────────────────────────┘
+│ express (UI + REST + WS)   │  WebSocket     │ MsePlayer → <video>      │
+│ ffmpeg (RTSP → fMP4)       │ ─ binary fMP4 ─▶ MediaSource SourceBuffer │
+│ StreamManager              │                │ Grid UI / modals         │
+│ ConfigStore (JSON)         │   REST/JSON    │ api.js (fetch client)    │
+└───────────────────────────┘ ◀────────────  └──────────────────────────┘
 ```
 
-Streams are served only on `127.0.0.1` on an OS-assigned port, gated by a
-random per-stream token.
+The server binds to `127.0.0.1` and each stream WebSocket is gated by a random
+per-stream token.
 
 ## License
 

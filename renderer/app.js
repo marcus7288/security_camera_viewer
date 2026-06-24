@@ -109,13 +109,13 @@ async function startTile(tile) {
   state.players.set(tile.id, player);
 
   try {
-    const { port, token } = await api.prepareStream({
+    const { token } = await api.prepareStream({
       connectionId: tile.connectionId,
       channel: tile.channel,
       stream: tile.stream,
       transcode: tile.transcode
     });
-    player.start(port, token);
+    player.start(api.streamUrl(token));
     // Keep playback pinned near the live edge.
     player._liveTimer = setInterval(() => player.seekToLive(), 3000);
   } catch (err) {
