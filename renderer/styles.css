@@ -76,6 +76,7 @@ select, input {
   padding: 8px;
   overflow: auto;
   grid-auto-rows: 1fr;
+  position: relative;
 }
 
 .tile {
