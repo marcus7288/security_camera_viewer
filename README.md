@@ -42,23 +42,42 @@ If ffmpeg isn't on your PATH, point the app at it explicitly:
 
 ## Getting started
 
+### Easiest: one-click launcher
+
+- **Windows:** double-click **`Start Camera Viewer.bat`**. On first run it
+  installs dependencies, then starts the app and opens your browser
+  automatically.
+- **macOS / Linux:** run **`./start-camera-viewer.sh`** (on macOS you can rename
+  a copy to `Start Camera Viewer.command` to double-click it).
+
+These launchers check for Node.js and ffmpeg and tell you what's missing.
+
+### Or from a terminal
+
 ```bash
 npm install
 npm start
 ```
 
 Then open the URL it prints (default **http://127.0.0.1:8740**) in your
-browser.
+browser. (Set `OPEN_BROWSER=1 npm start` to auto-open a tab.)
+
+### Adding your cameras
 
 1. Click **Connections** and add your DVR:
    - **Vendor**: Lorex / Dahua
    - **Host/IP**: your DVR's LAN IP (e.g. `192.168.1.50`)
    - **Username / Password**: your DVR credentials
+   - Click **Test connection** to confirm it works (it reports the detected
+     codec and resolution, or a clear reason it failed) before saving.
 2. Click **+ Add Camera**, pick the connection, set the **channel** number,
    and choose **Sub** stream for grid views.
 3. Click **▶ Play All**.
 
 To change the port: `PORT=9000 npm start`.
+
+> If ffmpeg isn't installed, the app shows a banner at the top with install
+> instructions — live video can't play without it.
 
 ### Lorex/Dahua RTSP reference
 

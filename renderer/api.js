@@ -37,5 +37,16 @@ window.api = {
     return `${proto}//${location.host}/stream?token=${encodeURIComponent(token)}`;
   },
 
-  getVersion: () => jsonFetch('/api/version').then((r) => r.version)
+  getVersion: () => jsonFetch('/api/version').then((r) => r.version),
+
+  /** Reports ffmpeg availability: { ffmpeg: { ok, version?, error? } }. */
+  getHealth: () => jsonFetch('/api/health'),
+
+  /** Probes a DVR connection without saving a tile. */
+  testConnection: (payload) =>
+    jsonFetch('/api/connection/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
 };

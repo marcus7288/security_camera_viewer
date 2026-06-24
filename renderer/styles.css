@@ -169,4 +169,20 @@ hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
 .hint { font-size: 11px; color: var(--muted); }
 .hint code { background: var(--panel-2); padding: 1px 4px; border-radius: 4px; }
 code { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+.banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 16px;
+  background: #4a2b00; color: #ffd9a8;
+  border-bottom: 1px solid #6b3f00;
+  font-size: 13px;
+  flex: 0 0 auto;
+}
+.banner code { background: rgba(0,0,0,.3); padding: 1px 5px; border-radius: 4px; color: #ffe9cf; }
+.banner .banner-close { background: transparent; border-color: rgba(255,255,255,.25); flex: 0 0 auto; }
+
+.test-result { font-size: 12px; padding: 7px 10px; border-radius: 6px; }
+.test-result.pending { color: var(--muted); background: var(--panel-2); }
+.test-result.ok { color: var(--live); background: rgba(52,199,89,.12); border: 1px solid rgba(52,199,89,.4); }
+.test-result.error { color: var(--danger); background: rgba(229,72,77,.12); border: 1px solid rgba(229,72,77,.4); }
+
 .hidden { display: none !important; }

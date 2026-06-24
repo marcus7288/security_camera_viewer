@@ -4,11 +4,7 @@ const { spawn } = require('child_process');
 const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 const { redact } = require('./rtsp');
-
-// Use ffmpeg from PATH (e.g. installed via Homebrew) or an explicit override.
-// This avoids the ffmpeg-static binary download, which is blocked on
-// locked-down npm setups.
-const ffmpegPath = process.env.FFMPEG_PATH || 'ffmpeg';
+const { ffmpegPath } = require('./ffmpeg');
 
 /**
  * Manages live RTSP -> fragmented MP4 streams.

@@ -175,6 +175,7 @@ function resetConnForm() {
   $('#connId').value = '';
   $('#connPort').value = '554';
   $('#connFormTitle').textContent = 'Add a connection';
+  $('#connTestResult').classList.add('hidden');
   onVendorChange();
 }
 
@@ -197,11 +198,11 @@ function onVendorChange() {
   $('#portLabel').classList.toggle('hidden', isCustom);
 }
 
-function saveConnection(evt) {
-  evt.preventDefault();
-  const id = $('#connId').value || uid();
-  const conn = {
-    id,
+// Reads the connection form into a connection object (used by both Save and
+// Test so the tester reflects exactly what's typed, even before saving).
+function readConnForm() {
+  return {
+    id: $('#connId').value || uid(),
     name: $('#connName').value.trim(),
     vendor: $('#connVendor').value,
     host: $('#connHost').value.trim(),
@@ -209,6 +210,46 @@ function saveConnection(evt) {
     username: $('#connUser').value.trim(),
     password: $('#connPass').value
   };
+}
+
+async function testConnection() {
+  const conn = readConnForm();
+  if (!conn.host) {
+    showTestResult('error', conn.vendor === 'custom'
+      ? 'Enter the full RTSP URL first.'
+      : 'Enter the DVR host / IP first.');
+    return;
+  }
+  const btn = $('#connTest');
+  btn.disabled = true;
+  showTestResult('pending', 'Testing… (this can take a few seconds)');
+  try {
+    // Probe channel 1 on the sub-stream — the lightest reliable check.
+    const r = await api.testConnection({ connection: conn, channel: 1, stream: 'sub' });
+    if (r.ok) {
+      const detail = [r.codec, r.resolution].filter(Boolean).join(' · ');
+      showTestResult('ok', `✓ Connected${detail ? ` — ${detail}` : ''}`);
+    } else {
+      showTestResult('error', `✕ ${r.error || 'Could not connect'}`);
+    }
+  } catch (err) {
+    showTestResult('error', `✕ ${err.message}`);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function showTestResult(kind, text) {
+  const node = $('#connTestResult');
+  node.className = `test-result ${kind}`;
+  node.textContent = text;
+  node.classList.remove('hidden');
+}
+
+function saveConnection(evt) {
+  evt.preventDefault();
+  const conn = readConnForm();
+  const id = conn.id;
   const idx = state.config.connections.findIndex((c) => c.id === id);
   if (idx >= 0) state.config.connections[idx] = conn;
   else state.config.connections.push(conn);
@@ -273,6 +314,25 @@ function closeModals() {
   document.querySelectorAll('.modal').forEach((m) => m.classList.add('hidden'));
 }
 
+// Warns up front if ffmpeg is missing — otherwise every tile just fails with a
+// cryptic "Failed to launch ffmpeg" once the user tries to play.
+async function checkFfmpegHealth() {
+  let health;
+  try {
+    health = await api.getHealth();
+  } catch (_) {
+    return; // server unreachable; nothing useful to show
+  }
+  if (health.ffmpeg && health.ffmpeg.ok) return;
+  const banner = $('#ffmpegBanner');
+  banner.querySelector('.banner-text').innerHTML =
+    '<strong>ffmpeg was not found.</strong> Live video can\'t play until it\'s installed. ' +
+    'Install it (macOS: <code>brew install ffmpeg</code>, Windows: <code>winget install Gyan.FFmpeg</code>, ' +
+    'Linux: <code>apt install ffmpeg</code>), then restart this app. ' +
+    'If it\'s installed elsewhere, start with <code>FFMPEG_PATH=/path/to/ffmpeg</code>.';
+  banner.classList.remove('hidden');
+}
+
 function init() {
   $('#addCameraBtn').onclick = openCameraModal;
   $('#emptyAddBtn').onclick = openConnections;
@@ -288,8 +348,13 @@ function init() {
 
   $('#connForm').onsubmit = saveConnection;
   $('#connCancel').onclick = resetConnForm;
+  $('#connTest').onclick = testConnection;
   $('#connVendor').onchange = onVendorChange;
   $('#cameraForm').onsubmit = addCamera;
+
+  const banner = $('#ffmpegBanner');
+  banner.querySelector('.banner-close').onclick = () => banner.classList.add('hidden');
+  checkFfmpegHealth();
 
   document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = closeModals));
   document.querySelectorAll('.modal').forEach((m) => {

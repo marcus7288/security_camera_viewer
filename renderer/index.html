@@ -9,6 +9,11 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div id="ffmpegBanner" class="banner hidden">
+    <span class="banner-text"></span>
+    <button class="icon-btn banner-close" title="Dismiss">✕</button>
+  </div>
+
   <header class="toolbar">
     <div class="brand">
       <span class="dot"></span>
@@ -75,8 +80,10 @@
           <code>{channel}</code> and <code>{subtype}</code> placeholders, e.g.
           <code>rtsp://admin:pass@10.0.0.5:554/Streaming/{channel}/{subtype}</code>
         </p>
+        <div id="connTestResult" class="test-result hidden"></div>
         <div class="form-actions">
           <button type="button" id="connCancel" class="btn">Reset</button>
+          <button type="button" id="connTest" class="btn">Test connection</button>
           <button type="submit" class="btn primary">Save connection</button>
         </div>
       </form>
